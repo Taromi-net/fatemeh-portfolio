@@ -48,7 +48,7 @@ jobs:
           test "$chunk_count" -eq 9 || { echo "Expected 9 source chunks, found $chunk_count"; exit 1; }
           cat source/chunks/*.b64 | tr -d '\r\n' | base64 --decode > /tmp/fatemeh-source.tar.xz
           echo "Source archive bytes: $(wc -c < /tmp/fatemeh-source.tar.xz)"
-          echo "6365d27e99c717fa04703aafee4e7fc0d60763dfc90861d1603c4396ef574e99  /tmp/fatemeh-source.tar.xz" | sha256sum --check -
+          echo "e265d4bbb9a9e8f3809a375b05c0a8c822ae2ea180c79d93b2cfcaaf8b744c83  /tmp/fatemeh-source.tar.xz" | sha256sum --check -
           xz -t /tmp/fatemeh-source.tar.xz
           tar -tJf /tmp/fatemeh-source.tar.xz > /tmp/source-files.txt
           tar -xJf /tmp/fatemeh-source.tar.xz -C .
