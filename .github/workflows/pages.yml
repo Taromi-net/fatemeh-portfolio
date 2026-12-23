@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "release/fatemeh-site-release.tar.xz"
+      - "release/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -29,21 +29,34 @@ jobs:
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
-      - name: Extract verified static site release
+      - name: Extract uploaded static site ZIP
+        shell: bash
         run: |
-          test -s release/fatemeh-site-release.tar.xz
-          mkdir -p dist
-          tar -xJf release/fatemeh-site-release.tar.xz -C dist
+          set -euo pipefail
+          archive="$(find release -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
+          test -n "$archive" || { echo "No ZIP archive found in release/"; exit 1; }
+          mkdir -p staging dist
+          unzip -q "$archive" -d staging
+          site_root=""
+          while IFS= read -r candidate; do
+            candidate_dir="$(dirname "$candidate")"
+            if [ -s "$candidate_dir/sitemap.xml" ] && [ -s "$candidate_dir/robots.txt" ]; then
+              site_root="$candidate_dir"
+              break
+            fi
+          done < <(find staging -type f -name index.html | sort)
+          test -n "$site_root" || { echo "Could not find a site root containing index.html, sitemap.xml and robots.txt"; find staging -maxdepth 4 -type f | head -100; exit 1; }
+          cp -a "$site_root"/. dist/
+          printf '%s\n' "fatemeh.taromi.net" > dist/CNAME
           test -s dist/index.html
           test -s dist/sitemap.xml
           test -s dist/robots.txt
-          test -s dist/CNAME
-          test "$(find dist -name index.html | wc -l)" -ge 60
-          echo "Published HTML pages: $(find dist -name index.html | wc -l)"
-          echo "Asset files: $(find dist/assets -type f | wc -l)"
+          page_count="$(find dist -type f -name index.html | wc -l)"
+          test "$page_count" -ge 60 || { echo "Expected at least 60 static pages, found $page_count"; exit 1; }
+          echo "Site root: $site_root"
+          echo "Published HTML pages: $page_count"
+          echo "Asset files: $(find dist -type f | wc -l)"
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
