@@ -1,0 +1,55 @@
+name: Deploy static portfolio to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "release/fatemeh-site-release.tar.xz"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Extract verified static site release
+        run: |
+          test -s release/fatemeh-site-release.tar.xz
+          mkdir -p dist
+          tar -xJf release/fatemeh-site-release.tar.xz -C dist
+          test -s dist/index.html
+          test -s dist/sitemap.xml
+          test -s dist/robots.txt
+          test -s dist/CNAME
+          test "$(find dist -name index.html | wc -l)" -ge 60
+          echo "Published HTML pages: $(find dist -name index.html | wc -l)"
+          echo "Asset files: $(find dist/assets -type f | wc -l)"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
