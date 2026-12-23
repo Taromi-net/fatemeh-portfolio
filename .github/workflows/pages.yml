@@ -1,10 +1,17 @@
-name: Deploy static portfolio to GitHub Pages
+name: Build, test and deploy Fatemeh's portfolio
 
 on:
   push:
+    branches: [main, redesign/portfolio-overhaul]
+    paths:
+      - "source/chunks/**"
+      - "release/fatemeh_site_dist_current.zip"
+      - ".github/workflows/pages.yml"
+  pull_request:
     branches: [main]
     paths:
-      - "release/**"
+      - "source/chunks/**"
+      - "release/fatemeh_site_dist_current.zip"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -14,54 +21,91 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: github-pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build-and-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Extract uploaded static site ZIP
+      - name: Reassemble and verify maintainable source package
         shell: bash
         run: |
           set -euo pipefail
-          archive="$(find release -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
-          test -n "$archive" || { echo "No ZIP archive found in release/"; exit 1; }
-          mkdir -p staging dist
-          unzip -q "$archive" -d staging
-          site_root=""
-          while IFS= read -r candidate; do
-            candidate_dir="$(dirname "$candidate")"
-            if [ -s "$candidate_dir/sitemap.xml" ] && [ -s "$candidate_dir/robots.txt" ]; then
-              site_root="$candidate_dir"
-              break
-            fi
-          done < <(find staging -type f -name index.html | sort)
-          test -n "$site_root" || { echo "Could not find a site root containing index.html, sitemap.xml and robots.txt"; find staging -maxdepth 4 -type f | head -100; exit 1; }
-          cp -a "$site_root"/. dist/
+          chunk_count="$(find source/chunks -maxdepth 1 -type f -name '*.b64' | wc -l)"
+          test "$chunk_count" -eq 9 || { echo "Expected 9 source chunks, found $chunk_count"; exit 1; }
+          cat source/chunks/*.b64 | tr -d '\r\n' | base64 --decode > /tmp/fatemeh-source.tar.xz
+          echo "Source archive bytes: $(wc -c < /tmp/fatemeh-source.tar.xz)"
+          echo "8455cc14a5e2fc37fa96da11e63f15575bb44bb7b82799c82a2f9941adcf9b03  /tmp/fatemeh-source.tar.xz" | sha256sum --check -
+          xz -t /tmp/fatemeh-source.tar.xz
+          tar -tJf /tmp/fatemeh-source.tar.xz > /tmp/source-files.txt
+          tar -xJf /tmp/fatemeh-source.tar.xz -C .
+          test -s scripts/build.py
+          test -s scripts/content.py
+          test -s scripts/validate.py
+          test -s requirements.txt
+          test -s assets/site.css
+
+      - name: Install build and browser-test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Extract published release as article and CV source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/fatemeh_site_dist_current.zip
+          rm -rf /tmp/fatemeh-legacy
+          mkdir -p /tmp/fatemeh-legacy
+          unzip -q release/fatemeh_site_dist_current.zip -d /tmp/fatemeh-legacy
+          site_root="$(find /tmp/fatemeh-legacy -type f -name sitemap.xml -print -quit | xargs -r dirname)"
+          test -n "$site_root"
+          test -s "$site_root/index.html"
+          test -s "$site_root/robots.txt"
+          echo "LEGACY_SITE_ROOT=$site_root" >> "$GITHUB_ENV"
+
+      - name: Build redesigned static site
+        run: python scripts/build.py --legacy-dir "$LEGACY_SITE_ROOT"
+
+      - name: Validate locales, links, RTL, responsive UI and reduced motion
+        run: python scripts/validate.py
+
+      - name: Verify deployable root
+        shell: bash
+        run: |
+          set -euo pipefail
           printf '%s\n' "fatemeh.taromi.net" > dist/CNAME
           test -s dist/index.html
           test -s dist/sitemap.xml
           test -s dist/robots.txt
-          page_count="$(find dist -type f -name index.html | wc -l)"
-          test "$page_count" -ge 60 || { echo "Expected at least 60 static pages, found $page_count"; exit 1; }
-          echo "Site root: $site_root"
-          echo "Published HTML pages: $page_count"
-          echo "Asset files: $(find dist -type f | wc -l)"
+          test "$(find dist -type f -name index.html | wc -l)" -ge 60
+          grep -q "https://fatemeh.taromi.net/sitemap.xml" dist/robots.txt
 
-      - name: Upload Pages artifact
+      - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
       - name: Deploy to GitHub Pages
         id: deployment

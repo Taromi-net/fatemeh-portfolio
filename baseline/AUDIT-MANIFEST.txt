@@ -1,0 +1,7 @@
+Extracted from: release/fatemeh_site_dist_current.zip
+Extracted root: /tmp/site-unpack
+HTML pages: 68
+Index pages: 67
+CSS files: 2
+JS files: 0
+Image files: 3

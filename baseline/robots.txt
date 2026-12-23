@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /scripts/
+Disallow: /src/
+Sitemap: https://fatemeh.taromi.net/sitemap.xml
