@@ -2,16 +2,20 @@ name: Build, test and deploy Fatemeh's portfolio
 
 on:
   push:
-    branches: [main, redesign/portfolio-overhaul]
+    branches: [main, motion/gas-plan-hero]
     paths:
       - "source/chunks/**"
       - "release/fatemeh_site_dist_current.zip"
+      - "assets/building-services-context.jpeg"
+      - "assets/cnc-training-context.jpeg"
       - ".github/workflows/pages.yml"
   pull_request:
     branches: [main]
     paths:
       - "source/chunks/**"
       - "release/fatemeh_site_dist_current.zip"
+      - "assets/building-services-context.jpeg"
+      - "assets/cnc-training-context.jpeg"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -44,7 +48,7 @@ jobs:
           test "$chunk_count" -eq 9 || { echo "Expected 9 source chunks, found $chunk_count"; exit 1; }
           cat source/chunks/*.b64 | tr -d '\r\n' | base64 --decode > /tmp/fatemeh-source.tar.xz
           echo "Source archive bytes: $(wc -c < /tmp/fatemeh-source.tar.xz)"
-          echo "8455cc14a5e2fc37fa96da11e63f15575bb44bb7b82799c82a2f9941adcf9b03  /tmp/fatemeh-source.tar.xz" | sha256sum --check -
+          echo "6365d27e99c717fa04703aafee4e7fc0d60763dfc90861d1603c4396ef574e99  /tmp/fatemeh-source.tar.xz" | sha256sum --check -
           xz -t /tmp/fatemeh-source.tar.xz
           tar -tJf /tmp/fatemeh-source.tar.xz > /tmp/source-files.txt
           tar -xJf /tmp/fatemeh-source.tar.xz -C .
@@ -53,6 +57,8 @@ jobs:
           test -s scripts/validate.py
           test -s requirements.txt
           test -s assets/site.css
+          test -s assets/building-services-context.jpeg
+          test -s assets/cnc-training-context.jpeg
 
       - name: Install build and browser-test dependencies
         run: |
@@ -77,7 +83,7 @@ jobs:
       - name: Build redesigned static site
         run: python scripts/build.py --legacy-dir "$LEGACY_SITE_ROOT"
 
-      - name: Validate locales, links, RTL, responsive UI and reduced motion
+      - name: Validate locales, gas-plan motion, images, RTL and responsive UI
         run: python scripts/validate.py
 
       - name: Verify deployable root
@@ -88,6 +94,8 @@ jobs:
           test -s dist/index.html
           test -s dist/sitemap.xml
           test -s dist/robots.txt
+          test -s dist/assets/building-services-context.jpeg
+          test -s dist/assets/cnc-training-context.jpeg
           test "$(find dist -type f -name index.html | wc -l)" -ge 60
           grep -q "https://fatemeh.taromi.net/sitemap.xml" dist/robots.txt
 
