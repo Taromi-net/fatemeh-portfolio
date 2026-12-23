@@ -1,44 +1,63 @@
-# Fatemeh Emamdadi Taromi — Portfolio
+# Fatemeh Taromi — multilingual portfolio source
 
-Independent, static multilingual portfolio for Fatemeh Emamdadi Taromi.
+This repository contains the maintainable rebuild of the independent static portfolio for `fatemeh.taromi.net`.
 
-## Professional profile and accuracy
+## Verified professional positioning
 
-The published CV documents a BEng in Mechanical Engineering (2021–2025), experience in building-services gas-system design and electrical panel layout, and introductory CNC milling training in progress. It does **not** document professional CNC employment or a completed CNC qualification. The portfolio therefore presents CNC as training, not as established shop-floor employment. It does not claim machine models, additional controllers, G-code/M-code work, machine setup, metrology equipment or production results without evidence.
+The current CV describes Fatemeh as a mechanical engineering graduate who is taking introductory CNC milling training. It confirms basic familiarisation with Fanuc controls, a course in progress, no professional CNC employment and no CNC course certificate yet. The site therefore does not present her as an experienced CNC Operator or claim machine models, additional controllers, G-code/M-code, setup duties, metrology equipment, materials, tolerances or production achievements that are not documented.
 
-Novingity is referenced only as an external technical publication/collaboration outlet.
+Earlier paid experience in building-services gas-system design and electrical panel layout is kept separate from CNC training. Novingity is referenced only as an external technical publication/collaboration outlet.
 
 ## Languages
 
 English, Persian, German, French, Dutch, Polish, Spanish, Italian, Romanian, Serbian Latin and Serbian Cyrillic.
 
-## Design and accessibility
+## Source layout
 
-- Responsive technical-editorial visual system with restrained industrial accents.
-- Compact, single-column language selector (maximum 152px), positioned to remain visible in RTL and LTR layouts.
-- Keyboard-operable navigation, visible focus, semantic landmarks and reduced-motion support.
-- Static HTML/CSS/JS; no runtime framework or third-party runtime requests.
-- Persian content uses RTL layout.
+- `scripts/content.py` — localized homepage and interface copy.
+- `scripts/build.py` — static site builder; retains current localized technical article bodies while rebuilding homepage and shared page chrome.
+- `scripts/validate.py` — structural and Chromium browser tests.
+- `assets/site.css` — responsive interface and accessible motion styling.
+- `assets/articles.css` — article styling.
+- `assets/site.js` — navigation, language dropdown positioning and optional reveal motion.
+- `assets/building-services-context.jpeg` and `assets/cnc-training-context.jpeg` — illustrative reference images carried over from the previous repository. Captions explicitly state they are not Fatemeh's project photography or evidence of professional CNC operation.
+- `release/fatemeh_site_dist_current.zip` — original published static package used to preserve CV and article sources.
 
-## Build and validation
+## Gas-plan motion
 
-The source package is stored in `source/chunks/` as nine Base64 parts. The workflow reassembles the archive, checks its SHA-256 digest, extracts the source, builds against the current static release and runs Playwright/Chromium validation.
+The homepage hero contains an original, localized SVG gas-distribution schematic inspired by the flat gas-plan visual language observed on Novingity. It shows a meter, main isolation valve, branched pipe routes and generic appliance nodes. The linework uses restrained safety-yellow pipework, dark hatch marks and blue flame details with a deep engineering-green accent.
+
+The gas path has animated flow dashes and staggered node pulses. The observed Novingity gas-plan drawing itself was static; the new movement is an original enhancement. The diagram is conceptual, not to scale, and is not an installation drawing or a design calculation. Its title and description are localized and accessible. The `prefers-reduced-motion` setting disables the looping motion and leaves the static diagram visible.
+
+## Build and test
+
+Python 3.10+ is recommended.
 
 ```bash
-cat source/chunks/*.b64 | tr -d '\r\n' | base64 --decode > /tmp/fatemeh-source.tar.xz
-echo "8455cc14a5e2fc37fa96da11e63f15575bb44bb7b82799c82a2f9941adcf9b03  /tmp/fatemeh-source.tar.xz" | sha256sum --check -
-tar -xJf /tmp/fatemeh-source.tar.xz
 python -m pip install -r requirements.txt
-python -m playwright install chromium
+mkdir -p /tmp/fatemeh-legacy
 unzip -q release/fatemeh_site_dist_current.zip -d /tmp/fatemeh-legacy
 python scripts/build.py --legacy-dir /tmp/fatemeh-legacy
 python scripts/validate.py
 ```
 
+The builder finds the legacy site root containing `index.html`, `sitemap.xml` and `robots.txt`. It writes the static output to `dist/`.
+
+## UX and accessibility
+
+- Light technical-editorial palette: warm paper, graphite, engineering green, safety-yellow gas routes and restrained blue flame details.
+- System fonts only; no runtime framework or third-party runtime calls.
+- Native `<details>` navigation controls.
+- Language selector is a single vertical list capped at 152px; it is positioned from the trigger and clamped to the viewport in RTL and LTR. Escape closes the list.
+- Footer language links are also a narrow single column.
+- Visible keyboard focus, skip link, descriptive SVG, lazy-loaded illustrative photos and touch targets sized for mobile.
+- Motion is progressive enhancement; `prefers-reduced-motion: reduce` disables looping gas-flow motion and reveal effects.
+- Persian pages use `dir="rtl"`; Serbian Cyrillic is left-to-right.
+
 ## Content status
 
-Homepage and shared interface copy have been rewritten in all 11 languages. The 55 existing localized technical-article bodies are preserved pending a separate technical/editorial review; they are not presented as evidence of practical CNC employment. See the content matrix and audit report in the release preview.
+Homepage and interface copy are rewritten in all 11 languages. The bodies of the 55 existing translated technical articles have been retained rather than altered without source/technical review. The content matrix records this remaining task.
 
 ## Deployment
 
-Only a successful build-and-test run on `main` can deploy to GitHub Pages. The workflow does not modify domain DNS, MX records, email configuration or GitHub Pages custom-domain settings.
+GitHub Actions extracts the maintainable source package, builds the static site, runs browser validation, and deploys only from `main`. DNS, MX, email settings and domain configuration are not changed by the workflow.
