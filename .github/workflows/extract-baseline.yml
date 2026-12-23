@@ -1,0 +1,60 @@
+name: Extract current site for redesign audit
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/extract-baseline.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout redesign branch
+        uses: actions/checkout@v4
+        with:
+          ref: redesign/portfolio-overhaul
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract committed release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(find release -maxdepth 1 -type f -iname '*.zip' | head -n 1)"
+          test -n "$archive" || { echo "No release ZIP found"; exit 1; }
+          mkdir -p /tmp/site-unpack
+          unzip -q "$archive" -d /tmp/site-unpack
+          site_root=""
+          while IFS= read -r candidate; do
+            dir="$(dirname "$candidate")"
+            if [ -s "$dir/sitemap.xml" ] && [ -s "$dir/robots.txt" ]; then
+              site_root="$dir"
+              break
+            fi
+          done < <(find /tmp/site-unpack -type f -name index.html | sort)
+          test -n "$site_root" || { echo "Could not locate site root"; find /tmp/site-unpack -maxdepth 4 -type f | head -100; exit 1; }
+          rm -rf baseline
+          mkdir -p baseline
+          cp -a "$site_root"/. baseline/
+          {
+            echo "Extracted from: $archive"
+            echo "Extracted root: $site_root"
+            echo "HTML pages: $(find baseline -type f -name '*.html' | wc -l)"
+            echo "Index pages: $(find baseline -type f -name index.html | wc -l)"
+            echo "CSS files: $(find baseline -type f -name '*.css' | wc -l)"
+            echo "JS files: $(find baseline -type f -name '*.js' | wc -l)"
+            echo "Image files: $(find baseline -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.svg' \) | wc -l)"
+          } > baseline/AUDIT-MANIFEST.txt
+
+      - name: Commit extracted baseline to redesign branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add baseline/
+          git commit -m "chore: unpack current production site for audit"
+          git push origin redesign/portfolio-overhaul
