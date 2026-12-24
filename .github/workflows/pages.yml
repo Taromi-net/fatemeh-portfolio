@@ -1,19 +1,19 @@
-name: Build, test and deploy Fatemeh's portfolio
+name: Rebuild and deploy Fatemeh's portfolio UX
 
 on:
   push:
-    branches: [main, motion/gas-plan-hero]
+    branches: [main, rebuild/full-ux-motion]
     paths:
-      - "source/chunks/**"
-      - "release/fatemeh_site_dist_current.zip"
+      - "site-v2/**"
+      - "baseline/**"
       - "assets/building-services-context.jpeg"
       - "assets/cnc-training-context.jpeg"
       - ".github/workflows/pages.yml"
   pull_request:
     branches: [main]
     paths:
-      - "source/chunks/**"
-      - "release/fatemeh_site_dist_current.zip"
+      - "site-v2/**"
+      - "baseline/**"
       - "assets/building-services-context.jpeg"
       - "assets/cnc-training-context.jpeg"
       - ".github/workflows/pages.yml"
@@ -30,7 +30,7 @@ concurrency:
 
 jobs:
   build-and-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -40,64 +40,34 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Reassemble and verify maintainable source package
-        shell: bash
-        run: |
-          set -euo pipefail
-          chunk_count="$(find source/chunks -maxdepth 1 -type f -name '*.b64' | wc -l)"
-          test "$chunk_count" -eq 9 || { echo "Expected 9 source chunks, found $chunk_count"; exit 1; }
-          cat source/chunks/*.b64 | tr -d '\r\n' | base64 --decode > /tmp/fatemeh-source.tar.xz
-          echo "Source archive bytes: $(wc -c < /tmp/fatemeh-source.tar.xz)"
-          echo "e265d4bbb9a9e8f3809a375b05c0a8c822ae2ea180c79d93b2cfcaaf8b744c83  /tmp/fatemeh-source.tar.xz" | sha256sum --check -
-          xz -t /tmp/fatemeh-source.tar.xz
-          tar -tJf /tmp/fatemeh-source.tar.xz > /tmp/source-files.txt
-          tar -xJf /tmp/fatemeh-source.tar.xz -C .
-          test -s scripts/build.py
-          test -s scripts/content.py
-          test -s scripts/validate.py
-          test -s requirements.txt
-          test -s assets/site.css
-          test -s assets/building-services-context.jpeg
-          test -s assets/cnc-training-context.jpeg
-
-      - name: Install build and browser-test dependencies
+      - name: Install Chromium browser tests
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          python -m pip install playwright==1.55.0
           python -m playwright install --with-deps chromium
 
-      - name: Extract published release as article and CV source
+      - name: Rebuild the full multilingual UX/UI
+        run: python site-v2/build.py --source baseline --assets assets --output dist
+
+      - name: Verify the published page set and assets
         shell: bash
         run: |
           set -euo pipefail
-          test -s release/fatemeh_site_dist_current.zip
-          rm -rf /tmp/fatemeh-legacy
-          mkdir -p /tmp/fatemeh-legacy
-          unzip -q release/fatemeh_site_dist_current.zip -d /tmp/fatemeh-legacy
-          site_root="$(find /tmp/fatemeh-legacy -type f -name sitemap.xml -print -quit | xargs -r dirname)"
-          test -n "$site_root"
-          test -s "$site_root/index.html"
-          test -s "$site_root/robots.txt"
-          echo "LEGACY_SITE_ROOT=$site_root" >> "$GITHUB_ENV"
-
-      - name: Build redesigned static site
-        run: python scripts/build.py --legacy-dir "$LEGACY_SITE_ROOT"
-
-      - name: Validate locales, gas-plan motion, images, RTL and responsive UI
-        run: python scripts/validate.py
-
-      - name: Verify deployable root
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf '%s\n' "fatemeh.taromi.net" > dist/CNAME
+          test -s dist/CNAME
+          test "$(find dist -mindepth 2 -maxdepth 2 -path 'dist/*/index.html' | wc -l)" -eq 11
           test -s dist/index.html
-          test -s dist/sitemap.xml
-          test -s dist/robots.txt
+          test "$(find dist -path '*/articles/*/index.html' | wc -l)" -eq 55
+          test -s dist/assets/Fatemeh_Emamdadi_Taromi_CV.26f12935015d.pdf
+          test -s dist/assets/fatemeh-v2.css
+          test -s dist/assets/fatemeh-v2.js
           test -s dist/assets/building-services-context.jpeg
           test -s dist/assets/cnc-training-context.jpeg
-          test "$(find dist -type f -name index.html | wc -l)" -ge 60
-          grep -q "https://fatemeh.taromi.net/sitemap.xml" dist/robots.txt
+          test -s dist/sitemap.xml
+          test -s dist/robots.txt
+          grep -q 'fatemeh.taromi.net' dist/CNAME
+
+      - name: Test real SVG animation, pause/resume, reduced motion, RTL and layouts
+        run: python site-v2/test.py
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -110,11 +80,9 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-
-      - name: Deploy to GitHub Pages
+      - name: Deploy the new portfolio
         id: deployment
         uses: actions/deploy-pages@v4
