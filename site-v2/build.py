@@ -40,7 +40,7 @@ def diagram(data):
 <figure class="gas-plan-feature" data-gas-graphic data-motion-state="playing" aria-labelledby="gas-plan-heading">
   <div class="diagram-topline"><div><span class="diagram-kicker">ENGINEERING MOTION / 01</span><h2 id="gas-plan-heading">__TITLE__</h2></div><span class="diagram-status"><i aria-hidden="true"></i> LIVE FLOW</span></div>
   <div class="diagram-stage">
-    <svg class="gas-diagram-svg" viewBox="0 0 900 470" width="900" height="470" role="img" aria-labelledby="gas-svg-title gas-svg-desc" xmlns="http://www.w3.org/2000/svg">
+    <svg class="gas-diagram-svg" viewBox="0 0 900 470" width="900" height="470" role="img" aria-labelledby="gas-svg-title gas-svg-desc" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
       <title id="gas-svg-title">__TITLE__</title><desc id="gas-svg-desc">__CAPTION__</desc>
       <defs>
         <pattern id="diagram-grid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#dce5dc" stroke-width="1"/></pattern>
@@ -110,11 +110,21 @@ def diagram(data):
         <path id="flow-a" d="M474 240V342"/><path id="flow-b" d="M626 240V342"/><path id="flow-c" d="M778 240V342"/>
       </g>
       <g class="flow-particles" filter="url(#soft-glow)">
-        <circle class="flow-dot" data-flow-dot="main" data-flow-path="flow-main" data-offset="0.08" data-speed="0.11" cx="164" cy="240" r="6.5"/>
-        <circle class="flow-dot" data-flow-dot="manifold" data-flow-path="flow-manifold" data-offset="0.35" data-speed="0.085" cx="500" cy="240" r="6.5"/>
-        <circle class="flow-dot" data-flow-dot="branch-a" data-flow-path="flow-a" data-offset="0.12" data-speed="0.17" cx="474" cy="252" r="5.5"/>
-        <circle class="flow-dot" data-flow-dot="branch-b" data-flow-path="flow-b" data-offset="0.45" data-speed="0.14" cx="626" cy="280" r="5.5"/>
-        <circle class="flow-dot" data-flow-dot="branch-c" data-flow-path="flow-c" data-offset="0.7" data-speed="0.16" cx="778" cy="315" r="5.5"/>
+        <circle class="flow-dot" data-flow-dot="main" data-flow-path="flow-main" data-offset="0.08" data-speed="0.11" cx="0" cy="0" r="8">
+          <animateMotion data-flow-motion="main" begin="indefinite" dur="3.8s" repeatCount="indefinite"><mpath href="#flow-main" xlink:href="#flow-main"/></animateMotion>
+        </circle>
+        <circle class="flow-dot" data-flow-dot="manifold" data-flow-path="flow-manifold" data-offset="0.35" data-speed="0.085" cx="0" cy="0" r="8">
+          <animateMotion data-flow-motion="manifold" begin="indefinite" dur="6.2s" repeatCount="indefinite"><mpath href="#flow-manifold" xlink:href="#flow-manifold"/></animateMotion>
+        </circle>
+        <circle class="flow-dot" data-flow-dot="branch-a" data-flow-path="flow-a" data-offset="0.12" data-speed="0.17" cx="0" cy="0" r="7">
+          <animateMotion data-flow-motion="branch-a" begin="indefinite" dur="2.2s" repeatCount="indefinite"><mpath href="#flow-a" xlink:href="#flow-a"/></animateMotion>
+        </circle>
+        <circle class="flow-dot" data-flow-dot="branch-b" data-flow-path="flow-b" data-offset="0.45" data-speed="0.14" cx="0" cy="0" r="7">
+          <animateMotion data-flow-motion="branch-b" begin="indefinite" dur="2.8s" repeatCount="indefinite"><mpath href="#flow-b" xlink:href="#flow-b"/></animateMotion>
+        </circle>
+        <circle class="flow-dot" data-flow-dot="branch-c" data-flow-path="flow-c" data-offset="0.7" data-speed="0.16" cx="0" cy="0" r="7">
+          <animateMotion data-flow-motion="branch-c" begin="indefinite" dur="2.5s" repeatCount="indefinite"><mpath href="#flow-c" xlink:href="#flow-c"/></animateMotion>
+        </circle>
       </g>
       <g class="diagram-footer-labels">
         <rect x="48" y="435" width="205" height="24" rx="12" fill="#e9f1eb"/><circle cx="63" cy="447" r="4" fill="#0c7454"/>
