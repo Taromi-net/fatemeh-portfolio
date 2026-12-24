@@ -86,3 +86,21 @@ jobs:
       - name: Deploy the new portfolio
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source for live smoke test
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Chromium browser tests
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright==1.55.0
+          python -m playwright install --with-deps chromium
+      - name: Verify the deployed domain and actual rendered motion
+        run: python site-v2/test.py --origin https://fatemeh.taromi.net

@@ -43,6 +43,7 @@
 
   const graphic = doc.querySelector("[data-gas-graphic]");
   if (!graphic) return;
+  const svg = graphic.querySelector("svg");
   const motionButton = graphic.querySelector("[data-motion-toggle]");
   const motionLabel = graphic.querySelector("[data-motion-label]");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,17 +56,25 @@
     if (!length) return null;
     const item = { dot, path, length, offset: Number(dot.dataset.offset || 0), speed: Number(dot.dataset.speed || 0.1) };
     const point = path.getPointAtLength(item.offset * item.length);
-    dot.setAttribute("cx", point.x.toFixed(2));
-    dot.setAttribute("cy", point.y.toFixed(2));
+    if (!dot.querySelector("animateMotion")) {
+      dot.setAttribute("cx", point.x.toFixed(2));
+      dot.setAttribute("cy", point.y.toFixed(2));
+    }
     return item;
   }).filter(Boolean);
 
+  const smilAnimations = svg ? Array.from(svg.querySelectorAll("animateMotion[data-flow-motion]")) : [];
+  const supportsSmil = !!(svg && smilAnimations.length >= 5 &&
+    typeof svg.pauseAnimations === "function" &&
+    typeof svg.unpauseAnimations === "function");
+  let smilStarted = false;
   let playing = !reduced.matches;
   let explicitlyStarted = false;
   let onScreen = true;
   let frame = 0;
   let disposed = false;
   graphic.classList.add("motion-ready");
+
   const setButton = () => {
     graphic.dataset.motionState = playing ? "playing" : "paused";
     graphic.dataset.motionOptIn = explicitlyStarted && playing ? "true" : "false";
@@ -80,9 +89,10 @@
   };
   const draw = (now) => {
     frame = 0;
-    if (disposed || !playing || !onScreen || doc.hidden) return;
+    if (disposed || !playing || !onScreen || doc.hidden || (reduced.matches && !explicitlyStarted)) return;
     const seconds = now / 1000;
     for (const item of dots) {
+      if (item.dot.querySelector("animateMotion")) continue;
       const distance = (((seconds * item.speed) + item.offset) % 1) * item.length;
       const point = item.path.getPointAtLength(distance);
       item.dot.setAttribute("cx", point.x.toFixed(2));
@@ -92,24 +102,42 @@
   };
   const startFrame = () => {
     if (disposed || !playing || !onScreen || doc.hidden || frame || (reduced.matches && !explicitlyStarted)) return;
+    if (supportsSmil) {
+      if (!smilStarted) {
+        smilAnimations.forEach((animation) => {
+          try { animation.beginElement(); } catch (_) {}
+        });
+        smilStarted = true;
+      }
+      svg.unpauseAnimations();
+      return;
+    }
     frame = requestAnimationFrame(draw);
+  };
+  const syncPlayback = () => {
+    const shouldPlay = playing && onScreen && !doc.hidden && (!reduced.matches || explicitlyStarted);
+    if (!shouldPlay) {
+      stopFrame();
+      if (supportsSmil && smilStarted) svg.pauseAnimations();
+      return;
+    }
+    startFrame();
   };
   const setPlaying = (next, userInitiated = false) => {
     playing = next;
     if (userInitiated && next) explicitlyStarted = true;
     if (!next) explicitlyStarted = false;
     setButton();
-    if (playing) startFrame();
-    else stopFrame();
+    syncPlayback();
   };
   if (motionButton) motionButton.addEventListener("click", () => setPlaying(!playing, !playing));
-  const onVisibility = () => { if (doc.hidden) stopFrame(); else startFrame(); };
+  const onVisibility = () => syncPlayback();
   doc.addEventListener("visibilitychange", onVisibility);
   let observer = null;
   if ("IntersectionObserver" in window) {
     observer = new IntersectionObserver((entries) => {
       onScreen = entries.some((entry) => entry.isIntersecting);
-      if (onScreen) startFrame(); else stopFrame();
+      syncPlayback();
     }, { threshold: 0.08 });
     observer.observe(graphic);
   }
@@ -122,9 +150,10 @@
   window.addEventListener("pagehide", () => {
     disposed = true;
     stopFrame();
+    if (supportsSmil && smilStarted) svg.pauseAnimations();
     doc.removeEventListener("visibilitychange", onVisibility);
     if (observer) observer.disconnect();
   }, { once: true });
   setButton();
-  startFrame();
+  syncPlayback();
 })();

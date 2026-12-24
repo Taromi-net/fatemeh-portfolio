@@ -33,7 +33,7 @@ A semantic dark theme is also included. Persian copy uses system fallback fonts 
 - Existing 55 translated technical article bodies and CV remain intact; article typography, metadata, table of contents, sources and related links receive the new reading layout.
 
 ## Motion system
-The gas-plan SVG has path geometry for the main line and three branches. JavaScript uses SVGPathElement.getTotalLength() and getPointAtLength() in a requestAnimationFrame loop to position visible dots along each path. The play/pause control changes the actual animation state. Motion pauses offscreen and when the tab is hidden. prefers-reduced-motion disables autoplay; an explicit play action remains available. Other UI movement uses short transform/opacity transitions.
+The gas-plan SVG has path geometry for the main line and three branches. Five particles use native SVG animateMotion/mpath geometry to move along those paths. JavaScript explicitly starts, pauses and resumes the SVG animation timeline; a requestAnimationFrame/getPointAtLength fallback is retained for engines without SMIL. The play/pause control changes the real animation state. Motion pauses offscreen and when the tab is hidden. prefers-reduced-motion disables autoplay; an explicit play action remains available. Playwright measures the rendered dot bounding boxes to prove movement, pause, resume and reduced-motion behavior; a post-deployment job repeats the same test against the live custom domain.
 
 ## Accessibility and performance
 - Native buttons and details elements, keyboard focus rings, visible labels, 44px+ primary controls.
