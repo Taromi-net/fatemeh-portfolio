@@ -98,3 +98,18 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 /* The baseline stylesheet declared min-width:190px; explicitly reset it for the compact single-column menu. */
 .language-menu .language-list{min-width:0;width:174px;grid-template-columns:minmax(0,1fr);}
 @media(max-width:650px){.language-menu .language-list{width:160px;min-width:0;}}
+
+/* Anchor the compact language popover to the viewport edge; flex wrapping must never clip it. */
+@media(max-width:920px){
+  .language-menu .language-list{
+    position:fixed;
+    inset-block-start:calc(var(--header) + 8px);
+    inset-inline-end:12px;
+    inset-inline-start:auto;
+    width:160px;
+    min-width:0;
+    max-width:calc(100vw - 24px);
+    max-height:calc(100dvh - var(--header) - 24px);
+    grid-template-columns:minmax(0,1fr);
+  }
+}
