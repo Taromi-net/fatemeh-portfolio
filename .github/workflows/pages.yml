@@ -54,7 +54,8 @@ jobs:
         run: |
           set -euo pipefail
           test -s dist/CNAME
-          test "$(find dist -maxdepth 2 -path 'dist/*/index.html' | wc -l)" -eq 12
+          test "$(find dist -mindepth 2 -maxdepth 2 -path 'dist/*/index.html' | wc -l)" -eq 11
+          test -s dist/index.html
           test "$(find dist -path '*/articles/*/index.html' | wc -l)" -eq 55
           test -s dist/assets/Fatemeh_Emamdadi_Taromi_CV.26f12935015d.pdf
           test -s dist/assets/fatemeh-v2.css
