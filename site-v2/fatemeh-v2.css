@@ -95,3 +95,6 @@ footer{display:flex;align-items:center;justify-content:space-between;gap:16px;pa
 @media(orientation:landscape) and (max-height:520px){.topbar{min-height:58px}.hero{padding-block:28px 20px}.hero-grid{gap:18px}.hero h1{font-size:2.4rem}.gas-plan-feature{max-height:420px}}
 @media(hover:hover){.education-card,.profile-card,.reference-card{transition:box-shadow var(--motion-base) var(--ease),border-color var(--motion-base) var(--ease)}.education-card:hover,.profile-card:hover{box-shadow:var(--shadow-2);border-color:var(--line-strong)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}.gas-plan-feature:not([data-motion-opt-in="true"]) .flow-trace{animation:none!important;opacity:0!important}.gas-plan-feature:not([data-motion-opt-in="true"]) .node-pulse{animation:none!important;opacity:0!important}.button:hover{transform:none}}
+/* The baseline stylesheet declared min-width:190px; explicitly reset it for the compact single-column menu. */
+.language-menu .language-list{min-width:0;width:174px;grid-template-columns:minmax(0,1fr);}
+@media(max-width:650px){.language-menu .language-list{width:160px;min-width:0;}}
